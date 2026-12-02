@@ -20,6 +20,8 @@ def main() -> None:
 
     importer = RawDataImporter(settings.parameters.dataset)
     importer.obtain()
+    if importer.raw_data is None:
+        raise ValueError('"importer.raw_data" can not be None!')
 
     preprocessor = RawDataPreprocessor(importer.raw_data)
     analysis = preprocessor.analyze()

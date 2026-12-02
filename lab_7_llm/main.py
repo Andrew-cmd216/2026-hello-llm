@@ -57,18 +57,20 @@ class RawDataPreprocessor(AbstractRawDataPreprocessor):
         """
         data = self._raw_data
 
-        empty_rows = int(data.isna().all(axis=1).sum())
+        empty_rows = int(data.isna().any(axis=1).sum())
         non_empty = data.dropna(how="any")
 
-        lengths = data["instruction"].astype(str).str.len()
+        lengths = non_empty.astype(str).apply(
+            lambda column: column.str.len()
+        )
 
         return {
             "dataset_number_of_samples": len(data),
             "dataset_columns": len(data.columns),
             "dataset_duplicates": int(data.duplicated().sum()),
             "dataset_empty_rows": empty_rows,
-            "dataset_sample_min_len": int(lengths.min()),
-            "dataset_sample_max_len": int(lengths.max()),
+            "dataset_sample_min_len": int(lengths.min().min()),
+            "dataset_sample_max_len": int(lengths.max().max()),
         }
 
     @report_time
@@ -158,7 +160,7 @@ class LLMPipeline(AbstractLLMPipeline):
         self._dataset = dataset
         self._max_length = max_length
         self._batch_size = batch_size
-        self._device = torch.device(device)
+        self._device: torch.device = torch.device(device)
         self._model = AutoModelForCausalLM.from_pretrained(
             self._model_name,
             torch_dtype=torch.float32,
