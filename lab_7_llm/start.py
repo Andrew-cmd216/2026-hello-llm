@@ -36,8 +36,22 @@ def main() -> None:
         DEVICE,
     )
 
-    result = pipeline
-    assert result is not None, "Demo does not work correctly"
+    sample = dataset[0]
+    sample_prediction = pipeline.infer_sample(sample)
+
+    print("Sample question:", sample[0])
+    print("Sample prediction:", sample_prediction)
+
+    predictions = pipeline.infer_dataset()
+
+    print(predictions.head())
+
+    predictions_path = Path(__file__).parent / "dist" / "predictions.csv"
+    predictions_path.parent.mkdir(parents=True, exist_ok=True)
+    predictions.to_csv(predictions_path, index=False)
+
+    assert sample_prediction is not None, "Sample inference failed"
+    assert not predictions.empty, "Dataset inference failed"
 
 
 if __name__ == "__main__":

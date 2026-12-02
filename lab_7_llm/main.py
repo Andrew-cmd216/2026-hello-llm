@@ -12,7 +12,7 @@ import pandas as pd
 import torch
 from datasets import load_dataset
 from pandas import DataFrame
-from torch.utils.data import Dataset
+from torch.utils.data import DataLoader, Dataset
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from core_utils.llm.llm_pipeline import AbstractLLMPipeline
@@ -55,17 +55,20 @@ class RawDataPreprocessor(AbstractRawDataPreprocessor):
         Returns:
             dict: Dataset key properties
         """
-        data = self._raw_data
+        data = self._raw_data.drop(columns=["context", "category", "text"])
+
         empty_rows = int(data.isna().all(axis=1).sum())
-        non_empty = data.dropna(how="all")
-        lengths = non_empty["instruction"].str.len()
+        non_empty = data.dropna(how="any")
+
+        lengths = non_empty.astype(str).apply(lambda column: column.str.len())
+
         return {
             "dataset_number_of_samples": len(data),
             "dataset_columns": len(data.columns),
             "dataset_duplicates": int(data.duplicated().sum()),
             "dataset_empty_rows": empty_rows,
-            "dataset_sample_min_len": int(lengths.min()),
-            "dataset_sample_max_len": int(lengths.max()),
+            "dataset_sample_min_len": int(lengths.min().min()),
+            "dataset_sample_max_len": int(lengths.max().max()),
         }
 
     @report_time
@@ -156,8 +159,14 @@ class LLMPipeline(AbstractLLMPipeline):
         self._max_length = max_length
         self._batch_size = batch_size
         self._device = torch.device(device)
-        self._model = AutoModelForCausalLM.from_pretrained(self._model_name)
+        self._model = AutoModelForCausalLM.from_pretrained(
+            self._model_name,
+            torch_dtype=torch.float32,
+        )
         self._tokenizer = AutoTokenizer.from_pretrained(self._model_name)
+        self._tokenizer.padding_side = "left"
+        if self._tokenizer.pad_token is None:
+            self._tokenizer.pad_token = self._tokenizer.eos_token
         self._model.eval()
         self._model.to(self._device)
 
@@ -172,6 +181,12 @@ class LLMPipeline(AbstractLLMPipeline):
         Returns:
             str | None: A prediction
         """
+        if self._model is None:
+            return None
+
+        predictions = self._infer_batch((sample,))
+
+        return predictions[0]
 
     @report_time
     def infer_dataset(self) -> pd.DataFrame:
@@ -181,6 +196,26 @@ class LLMPipeline(AbstractLLMPipeline):
         Returns:
             pd.DataFrame: Data with predictions
         """
+        data_loader = DataLoader(
+            self._dataset,
+            batch_size=self._batch_size,
+            collate_fn=lambda batch: tuple(zip(*batch)),
+        )
+
+        predictions = []
+
+        for sample_batch in data_loader:
+            batch_predictions = self._infer_batch(sample_batch)
+            predictions.extend(batch_predictions)
+
+        return pd.DataFrame(
+            {
+                ColumnNames.TARGET.value: self._dataset.data[
+                    ColumnNames.TARGET.value
+                ].tolist(),
+                "predictions": predictions,
+            }
+        )
 
     @torch.no_grad()
     def _infer_batch(self, sample_batch: Sequence[tuple[str, ...]]) -> list[str]:
@@ -193,6 +228,36 @@ class LLMPipeline(AbstractLLMPipeline):
         Returns:
             list[str]: Model predictions as strings
         """
+        questions = list(sample_batch[0])
+
+        inputs = self._tokenizer(
+            questions,
+            padding=True,
+            truncation=True,
+            return_tensors="pt",
+        )
+
+        inputs = {
+        key: value.to(self._device)
+        for key, value in inputs.items()
+        }
+
+        outputs = self._model.generate(
+            **inputs,
+            max_new_tokens=self._max_length,
+            do_sample=False,
+            pad_token_id=self._tokenizer.pad_token_id,
+        )
+
+        input_length = inputs["input_ids"].shape[1]
+        generated_tokens = outputs[:, input_length:]
+
+        predictions = self._tokenizer.batch_decode(
+            generated_tokens,
+            skip_special_tokens=True,
+        )
+
+        return predictions
 
 
 class TaskEvaluator(AbstractTaskEvaluator):
