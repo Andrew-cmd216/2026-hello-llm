@@ -55,7 +55,7 @@ class RawDataPreprocessor(AbstractRawDataPreprocessor):
         Returns:
             dict: Dataset key properties
         """
-        data = self._raw_data.drop(columns=["context", "category", "text"])
+        data = self._raw_data
 
         empty_rows = int(data.isna().all(axis=1).sum())
         non_empty = data.dropna(how="any")
@@ -244,7 +244,7 @@ class LLMPipeline(AbstractLLMPipeline):
 
         outputs = self._model.generate(
             **inputs,
-            max_new_tokens=self._max_length,
+            max_length=self._max_length,
             do_sample=False,
             pad_token_id=self._tokenizer.pad_token_id,
         )
@@ -256,6 +256,8 @@ class LLMPipeline(AbstractLLMPipeline):
             generated_tokens,
             skip_special_tokens=True,
         )
+
+        predictions = [prediction.strip() for prediction in predictions]
 
         return predictions
 
