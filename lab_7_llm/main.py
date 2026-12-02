@@ -158,7 +158,7 @@ class LLMPipeline(AbstractLLMPipeline):
         self._dataset = dataset
         self._max_length = max_length
         self._batch_size = batch_size
-        self._device: torch.device = torch.device(device)
+        self._device = device
         self._model = AutoModelForCausalLM.from_pretrained(
             self._model_name,
             torch_dtype=torch.float32,
