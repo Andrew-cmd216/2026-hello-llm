@@ -60,15 +60,15 @@ class RawDataPreprocessor(AbstractRawDataPreprocessor):
         empty_rows = int(data.isna().all(axis=1).sum())
         non_empty = data.dropna(how="any")
 
-        lengths = non_empty.astype(str).apply(lambda column: column.str.len())
+        lengths = data["instruction"].astype(str).str.len()
 
         return {
             "dataset_number_of_samples": len(data),
             "dataset_columns": len(data.columns),
             "dataset_duplicates": int(data.duplicated().sum()),
             "dataset_empty_rows": empty_rows,
-            "dataset_sample_min_len": int(lengths.min().min()),
-            "dataset_sample_max_len": int(lengths.max().max()),
+            "dataset_sample_min_len": int(lengths.min()),
+            "dataset_sample_max_len": int(lengths.max()),
         }
 
     @report_time
