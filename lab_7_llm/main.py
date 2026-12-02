@@ -36,8 +36,8 @@ class RawDataImporter(AbstractRawDataImporter):
         Raises:
             TypeError: In case of downloaded dataset is not pd.DataFrame
         """
-        if not isinstance(raw_data := load_dataset(self._hf_name, split="test").to_pandas(), 
-                          pd.DataFrame):
+        raw_data = load_dataset(self._hf_name, split="test").to_pandas()
+        if not isinstance(raw_data, pd.DataFrame):
             raise TypeError("Downloaded dataset is not right type.")
 
         self._raw_data = raw_data
