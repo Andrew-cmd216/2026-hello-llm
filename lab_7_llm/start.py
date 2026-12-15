@@ -5,7 +5,12 @@ Starter for demonstration of laboratory work.
 # pylint: disable=too-many-locals, undefined-variable, unused-import
 from pathlib import Path
 
-from admin_utils.constants import DEVICE, GLOBAL_BATCH_SIZE_TEST, GLOBAL_MAX_LENGTH
+from admin_utils.constants import (
+    DEVICE,
+    GLOBAL_BATCH_SIZE_TEST,
+    GLOBAL_MAX_LENGTH,
+    GLOBAL_NUM_SAMPLES,
+)
 from core_utils.llm.time_decorator import report_time
 from core_utils.project.lab_settings import LabSettings
 from lab_7_llm.main import (
@@ -33,7 +38,7 @@ def main() -> None:
     print(analysis)
     preprocessor.transform()
 
-    dataset = TaskDataset(preprocessor.data.iloc[:100])
+    dataset = TaskDataset(preprocessor.data.iloc[:GLOBAL_NUM_SAMPLES])
 
     pipeline = LLMPipeline(
         settings.parameters.model,
@@ -55,10 +60,15 @@ def main() -> None:
 
     predictions_path = Path(__file__).parent / "dist" / "predictions.csv"
     predictions_path.parent.mkdir(parents=True, exist_ok=True)
-    predictions.to_csv(predictions_path, index=False)
+    predictions.to_csv(
+    predictions_path,
+    index=False,
+    encoding="utf-8",
+)
 
-    assert sample_prediction is not None, "Sample inference failed"
-    assert not predictions.empty, "Dataset inference failed"
+    result = sample_prediction
+    assert result is not None
+    assert not predictions.empty
 
 
 if __name__ == "__main__":

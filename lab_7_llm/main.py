@@ -57,7 +57,11 @@ class RawDataPreprocessor(AbstractRawDataPreprocessor):
         """
         data = self._raw_data
 
-        empty_rows = int(data.isna().any(axis=1).sum())
+        empty_rows = int(
+            (data.isna() | data.astype(str).apply(lambda column: column.str.strip().eq("")))
+            .any(axis=1)
+            .sum()
+        )
         non_empty = data.dropna(how="any")
 
         lengths = non_empty["instruction"].dropna().str.len()
@@ -154,11 +158,7 @@ class LLMPipeline(AbstractLLMPipeline):
             batch_size (int): The size of the batch inside DataLoader
             device (str): The device for inference
         """
-        self._model_name = model_name
-        self._dataset = dataset
-        self._max_length = max_length
-        self._batch_size = batch_size
-        self._device = device
+        super().__init__(model_name, dataset, max_length, batch_size, device)
         self._model = AutoModelForCausalLM.from_pretrained(
             self._model_name,
             torch_dtype=torch.float32,
@@ -199,7 +199,6 @@ class LLMPipeline(AbstractLLMPipeline):
         data_loader = DataLoader(
             self._dataset,
             batch_size=self._batch_size,
-            collate_fn=lambda batch: tuple(zip(*batch)),
         )
 
         predictions = []
@@ -212,8 +211,11 @@ class LLMPipeline(AbstractLLMPipeline):
             {
                 ColumnNames.TARGET.value: self._dataset.data[
                     ColumnNames.TARGET.value
-                ].tolist(),
-                "predictions": predictions,
+                ],
+                ColumnNames.PREDICTION.value: pd.Series(
+                    predictions,
+                    index=self._dataset.data.index,
+                ),
             }
         )
 
@@ -234,13 +236,11 @@ class LLMPipeline(AbstractLLMPipeline):
             questions,
             padding=True,
             truncation=True,
+            max_length=self._max_length,
             return_tensors="pt",
         )
 
-        inputs = {
-        key: value.to(self._device)
-        for key, value in inputs.items()
-        }
+        inputs = inputs.to(self._device)
 
         outputs = self._model.generate(
             **inputs,
