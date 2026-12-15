@@ -65,9 +65,9 @@ class RawDataPreprocessor(AbstractRawDataPreprocessor):
             .all(axis=1)
             .sum()
         )
-        non_empty = data.dropna(how="any")
-
-        lengths = non_empty["instruction"].dropna().str.len()
+        
+        non_empty = data.drop(columns=["context"]).dropna(how="any")
+        lengths = non_empty.apply(lambda column: column.str.len())
 
         return {
             "dataset_number_of_samples": len(data),
