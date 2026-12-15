@@ -65,17 +65,22 @@ class RawDataPreprocessor(AbstractRawDataPreprocessor):
             .all(axis=1)
             .sum()
         )
-        
+
         non_empty = data.drop(columns=["context"]).dropna(how="any")
-        lengths = non_empty.apply(lambda column: column.str.len())
+        for column in data.columns:
+            column_lengths = data[column].dropna().astype(str).str.len()
+            print(
+                f"{column}: min={column_lengths.min()}, "
+                f"max={column_lengths.max()}"
+            )
 
         return {
             "dataset_number_of_samples": len(data),
             "dataset_columns": len(data.columns),
             "dataset_duplicates": int(data.duplicated().sum()),
             "dataset_empty_rows": empty_rows,
-            "dataset_sample_min_len": int(lengths.min().min()),
-            "dataset_sample_max_len": int(lengths.max().max()),
+            #"dataset_sample_min_len": int(lengths.min().min()),
+            #"dataset_sample_max_len": int(lengths.max().max()),
         }
 
     @report_time
