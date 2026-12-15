@@ -207,15 +207,17 @@ class LLMPipeline(AbstractLLMPipeline):
             batch_predictions = self._infer_batch(sample_batch)
             predictions.extend(batch_predictions)
 
+        prediction_series: pd.Series[str] = pd.Series(
+            predictions,
+            index=self._dataset.data.index,
+        )
+
         return pd.DataFrame(
             {
                 ColumnNames.TARGET.value: self._dataset.data[
                     ColumnNames.TARGET.value
                 ],
-                ColumnNames.PREDICTION.value: pd.Series(
-                    predictions,
-                    index=self._dataset.data.index,
-                ),
+                ColumnNames.PREDICTION.value: prediction_series,
             }
         )
 
