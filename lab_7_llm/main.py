@@ -207,8 +207,8 @@ class LLMPipeline(AbstractLLMPipeline):
             batch_predictions = self._infer_batch(sample_batch)
             predictions.extend(batch_predictions)
 
-        prediction_series: pd.Series[str] = pd.Series(
-            predictions,
+        prediction_series = pd.Series(
+            pd.array(predictions, dtype="str"),
             index=self._dataset.data.index,
         )
 
