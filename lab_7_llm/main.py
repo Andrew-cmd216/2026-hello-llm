@@ -58,8 +58,11 @@ class RawDataPreprocessor(AbstractRawDataPreprocessor):
         data = self._raw_data
 
         empty_rows = int(
-            (data.isna() | data.astype(str).apply(lambda column: column.str.strip().eq("")))
-            .any(axis=1)
+            (
+                data.isna()
+                | data.astype(str).apply(lambda column: column.str.strip().eq(""))
+            )
+            .all(axis=1)
             .sum()
         )
         non_empty = data.dropna(how="any")
