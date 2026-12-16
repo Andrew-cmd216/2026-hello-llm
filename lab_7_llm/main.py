@@ -57,13 +57,17 @@ class RawDataPreprocessor(AbstractRawDataPreprocessor):
         """
         data = self._raw_data
 
+        analysis_data = data.drop(columns=["context"])
+
         empty_mask = (
-            data.isna()
-            | data.astype(str).apply(lambda column: column.str.strip().eq(""))
+            analysis_data.isna()
+            | analysis_data.astype(str).apply(
+                lambda column: column.str.strip().eq("")
+            )
         ).any(axis=1)
 
         empty_rows = int(empty_mask.sum())
-        non_empty = data[~empty_mask]
+        non_empty = analysis_data[~empty_mask]
 
         lengths = non_empty["instruction"].dropna().str.len()
 
