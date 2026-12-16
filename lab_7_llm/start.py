@@ -61,10 +61,10 @@ def main() -> None:
     predictions_path = Path(__file__).parent / "dist" / "predictions.csv"
     predictions_path.parent.mkdir(parents=True, exist_ok=True)
     predictions.to_csv(
-    predictions_path,
-    index=False,
-    encoding="utf-8",
-)
+        predictions_path,
+        index=False,
+        encoding="utf-8",
+    )
 
     result = predictions
     assert result is not None, "Demo does not work correctly"

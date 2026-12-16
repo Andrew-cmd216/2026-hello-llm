@@ -86,15 +86,15 @@ class RawDataPreprocessor(AbstractRawDataPreprocessor):
         Apply preprocessing transformations to the raw dataset.
         """
         self._data = (
-        self._raw_data
-        .drop(columns=["context", "category", "text"])
-        .rename(
-            columns={
-                "instruction": ColumnNames.QUESTION.value,
-                "response": ColumnNames.TARGET.value,
-            }
+            self._raw_data
+            .drop(columns=["context", "category", "text"])
+            .rename(
+                columns={
+                    "instruction": ColumnNames.QUESTION.value,
+                    "response": ColumnNames.TARGET.value,
+                }
+            )
         )
-    )
 
 
 class TaskDataset(Dataset):
