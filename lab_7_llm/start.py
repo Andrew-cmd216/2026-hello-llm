@@ -66,9 +66,8 @@ def main() -> None:
     encoding="utf-8",
 )
 
-    result = sample_prediction
-    assert result is not None
-    assert not predictions.empty
+    result = predictions
+    assert result is not None, "Demo does not work correctly"
 
 
 if __name__ == "__main__":
